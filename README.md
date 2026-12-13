@@ -236,3 +236,12 @@ details.
 Apache-2.0 (see `LICENSE`). The vendored Nordic binaries are covered by the
 Nordic 5-clause license (`vendor/LICENSE-Nordic*.txt` after fetching/importing)
 and are not redistributed in this repository.
+
+### Board package regression check
+
+With ArduinoNRF 0.4.3 installed, run `bash extras/verify-nrf52.sh` for
+SuperMini or set `BOARD=devboard_nrf52833` to change targets. Check the
+verbose build log for the precompiled library selected by the toolchain.
+On hardware, capture the 115200 baud output from Backends and CryptoSelfTest
+before running BleCryptoStress. Record backend selection, unsupported
+operations and known-answer test results separately from build success.
