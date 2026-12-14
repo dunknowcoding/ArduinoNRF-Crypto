@@ -1,6 +1,6 @@
 # NiusCrypto
 
-Hardware-accelerated cryptography for the [ArduinoNRF](../ArduinoNRF) board
+Hardware-accelerated cryptography for the [ArduinoNRF](https://github.com/dunknowcoding/ArduinoNRF) board
 package (nRF52840 / ProMicro). One friendly API — `random`, SHA-256/384/512,
 HMAC, HKDF, AES-128 (CBC / CTR / GCM), ChaCha20-Poly1305, ECDSA / ECDH P-256,
 X25519, Ed25519, and RSA-2048 — backed by the chip's **Arm CryptoCell 310**
@@ -115,8 +115,13 @@ blobs, run `powershell -File tools/use_onchip_build.ps1` (see [ONCHIP_BUILD.md](
 2. Install the [ArduinoNRF](https://github.com/dunknowcoding/ArduinoNRF) board
    package (Boards Manager or local `hardware/arduinonrf/nrf52/`).
 
-3. Vendor the Nordic binaries once per machine (see
-   [Enabling the CC310 backend](#enabling-the-cc310-backend)).
+3. For a source-only check, open the repository root and run the following
+   command with ArduinoNRF 0.4.3 installed. The optional Nordic binaries
+   are needed only for the [CC310 backend](#enabling-the-cc310-backend).
+
+   ```sh
+   arduino-cli compile --fqbn arduinonrf:nrf52:xiao_nrf52840 --library . examples/CryptoSelfTest
+   ```
 
 4. In Arduino IDE 2: **Sketch → Include Library → Add .ZIP Library…** is not
    required when the folder is already under `~/Documents/Arduino/libraries/`.
