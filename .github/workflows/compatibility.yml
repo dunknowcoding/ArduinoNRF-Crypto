@@ -11,6 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02
+      - name: Software AEAD vectors, capacity and package versions
+        run: bash tools/check_host.sh
       - name: Install board package
         run: |
           arduino-cli core update-index --additional-urls https://raw.githubusercontent.com/dunknowcoding/ArduinoNRF/main/package_arduinonrf_index.json

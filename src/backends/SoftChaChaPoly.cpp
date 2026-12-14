@@ -265,6 +265,15 @@ void poly1305Auth(uint8_t mac[16], const uint8_t* msg, size_t msgLen,
   poly1305Finish(mac, h, r, key);
 }
 
+constexpr size_t kMacWorkspace = 512;
+
+bool fitsWorkspace(size_t aadLen, size_t len) {
+  // Reserve the final length block. Bound inputs before rounding them.
+  constexpr size_t capacity = kMacWorkspace - 16;
+  if (aadLen > capacity || len > capacity) return false;
+  return (aadLen + 15) / 16 + (len + 15) / 16 <= capacity / 16;
+}
+
 void aeadPoly1305(uint8_t tag[kChaPolyTagLen],
                   const uint8_t key[kChaPolyKeyLen],
                   const uint8_t nonce[kChaPolyNonceLen], const uint8_t* aad,
@@ -274,13 +283,9 @@ void aeadPoly1305(uint8_t tag[kChaPolyTagLen],
   uint8_t polyKey[32];
   memcpy(polyKey, block0, 32);
 
-  uint8_t pad[16];
   size_t aadPad = (16 - (aadLen % 16)) % 16;
   size_t ctPad = (16 - (ctLen % 16)) % 16;
-  size_t bufLen = aadLen + aadPad + ctLen + ctPad + 16;
-  uint8_t stackBuf[512];
-  uint8_t* buf = stackBuf;
-  if (bufLen > sizeof(stackBuf)) return;
+  uint8_t buf[kMacWorkspace];
 
   size_t off = 0;
   if (aadLen > 0) {
@@ -327,6 +332,7 @@ bool SoftChaChaPoly::encrypt(const uint8_t key[kChaPolyKeyLen],
                              const uint8_t* in, uint8_t* out, size_t len,
                              uint8_t tag[kChaPolyTagLen]) {
   if (!key || !nonce || !tag) return false;
+  if ((aadLen && !aad) || !fitsWorkspace(aadLen, len)) return false;
   if (len != 0 && (!in || !out)) return false;
 
   if (len > 0) chachaXor(key, nonce, 1, in, out, len);
@@ -340,6 +346,7 @@ bool SoftChaChaPoly::decrypt(const uint8_t key[kChaPolyKeyLen],
                              const uint8_t* in, uint8_t* out, size_t len,
                              const uint8_t tag[kChaPolyTagLen]) {
   if (!key || !nonce || !tag) return false;
+  if ((aadLen && !aad) || !fitsWorkspace(aadLen, len)) return false;
   if (len != 0 && (!in || !out)) return false;
 
   uint8_t expected[kChaPolyTagLen];

@@ -1,5 +1,6 @@
 // Host-side KAT for SoftAesGcm / SoftChaChaPoly (compile: g++ -I../src -I../src/backends -I../src/crypto test_soft_aead.cpp ../src/backends/SoftAes128.cpp ../src/backends/SoftAesGcm.cpp ../src/backends/SoftChaChaPoly.cpp -o test_soft_aead)
 
+#include <cassert>
 #include <cstdio>
 #include <cstring>
 
@@ -98,7 +99,25 @@ int main() {
     std::printf("\n");
   }
 
-  return (gcmCtOk && gcmTagOk && gcmDec && gcmPtOk && chaCtOk && chaTagOk &&
+  // Check the software workspace at the last complete block and one
+  // byte beyond it. A rejected request must leave caller buffers intact.
+  uint8_t data[512] = {}, sealed[512] = {}, opened[512] = {};
+  uint8_t mac[kChaPolyTagLen] = {};
+  assert(SoftChaChaPoly::encrypt(chaKey, nonce, aad, 1, data, sealed, 480, mac));
+  assert(SoftChaChaPoly::decrypt(chaKey, nonce, aad, 1, sealed, opened, 480, mac));
+  assert(eq(data, opened, 480));
+  memset(sealed, 0x55, sizeof(sealed));
+  memset(mac, 0x55, sizeof(mac));
+  assert(!SoftChaChaPoly::encrypt(chaKey, nonce, aad, 1, data, sealed, 481, mac));
+  for (auto c : sealed) assert(c == 0x55);
+  for (auto c : mac) assert(c == 0x55);
+  assert(!SoftChaChaPoly::decrypt(chaKey, nonce, aad, 1, sealed, opened, 481, mac));
+  assert(SoftChaChaPoly::encrypt(chaKey, nonce, nullptr, 0, data, sealed, 496, mac));
+  assert(SoftChaChaPoly::decrypt(chaKey, nonce, nullptr, 0, sealed, opened, 496, mac));
+  assert(eq(data, opened, 496));
+  std::puts("OnChip workspace boundary checks passed");
+
+  return (gcmEnc && chaEnc && gcmCtOk && gcmTagOk && gcmDec && gcmPtOk && chaCtOk && chaTagOk &&
           chaDec && chaPtOk)
              ? 0
              : 1;

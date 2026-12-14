@@ -245,3 +245,15 @@ verbose build log for the precompiled library selected by the toolchain.
 On hardware, capture the 115200 baud output from Backends and CryptoSelfTest
 before running BleCryptoStress. Record backend selection, unsupported
 operations and known-answer test results separately from build success.
+
+### OnChip message capacity
+
+For software ChaCha20-Poly1305, round the associated data and message
+lengths up **separately** to 16-byte blocks. The sum may be at most 496
+bytes. The final 16 bytes of the 512-byte workspace store the lengths.
+Check the result before using any output. Starting with 0.7.2, the software
+backend rejects larger requests before writing output. This limit does
+not describe the separate CC310 implementation.
+
+Run `bash tools/check_host.sh` for software known-answer tests, message
+size boundaries and agreement between the public header and both manifests.
